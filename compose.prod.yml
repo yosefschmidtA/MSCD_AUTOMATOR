@@ -1,0 +1,5 @@
+services:
+  mscd-solver:
+    restart: unless-stopped
+    ports:
+      - "10.0.1.145:60010:5000"

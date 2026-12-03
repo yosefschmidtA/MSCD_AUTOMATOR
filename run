@@ -1,0 +1,74 @@
+#!/bin/bash
+
+function usage() {
+    echo "Uso: ./run opcao"
+    echo "Opção pode assumir os seguintes valores:"
+    echo "  dev - executa o projeto no modo desenvolvimento (http://localhost:5000)"
+    echo "  prod - executa o projeto no modo produção (http://10.0.1.145:60010)"
+    echo "  build - compila o projeto e o contêiner Docker"
+    echo "  down - derruba os contêiners"
+    echo "  logs - exibe os logs da aplicação"
+    echo "  pacote - gera o mscd_project.tar do pendrive offline (install_and_run_usb.sh)"
+    exit 1
+}
+
+OPTION=$1
+
+# Na omicron o BuildKit guardou um DNS vazio no boot (o Docker subiu antes do
+# resolv.conf) e falha em "lookup registry-1.docker.io on [::1]:53" ate o
+# Docker ser reiniciado. O construtor classico usa o DNS atual.
+function build() {
+    if ! DOCKER_BUILDKIT=1 $COMPOSE -f compose.yml build; then
+        echo "Build com BuildKit falhou; tentando o construtor clássico..."
+        DOCKER_BUILDKIT=0 $COMPOSE -f compose.yml build
+    fi
+}
+
+if [[ -z "$OPTION" ]]; then
+    usage
+fi
+
+# A omicron so tem o binario docker-compose, sem o plugin "docker compose".
+if docker compose version &> /dev/null; then
+    COMPOSE="docker compose"
+elif command -v docker-compose &> /dev/null; then
+    COMPOSE="docker-compose"
+else
+    echo "Nenhum Docker Compose encontrado: instale o plugin 'docker compose' ou o 'docker-compose'."
+    exit 1
+fi
+
+# Externa no compose.yml (ver o comentario la): o compose nao cria, entao cria aqui.
+REDE="mscd_automator_mscd-network"
+if [[ $OPTION == "dev" || $OPTION == "prod" ]]; then
+    docker network inspect "$REDE" &> /dev/null || docker network create "$REDE" > /dev/null
+fi
+
+if [[ $OPTION == "dev" ]]; then
+    echo "Executando a configuração de desenvolvimento..."
+    $COMPOSE -f compose.yml -f compose.dev.yml up -d
+    echo "Sucesso!"
+elif [[ $OPTION == "prod" ]]; then
+    echo "Executando a configuração de produção..."
+    $COMPOSE -f compose.yml -f compose.prod.yml up -d
+    echo "Sucesso!"
+elif [[ $OPTION == "down" ]]; then
+    echo "Parando a aplicação..."
+    $COMPOSE down --remove-orphans
+elif [[ $OPTION == "build" ]]; then
+    echo "Buildando os contêineres..."
+    build
+elif [[ $OPTION == "pacote" ]]; then
+    # O install_and_run_usb.sh instala o Docker do docker-*.tgz e carrega esta
+    # imagem numa maquina sem internet. O comando padrao dela e o site, o script
+    # roda o docker_entrypoint.sh no lugar.
+    echo "Gerando a imagem do pendrive offline..."
+    build || exit 1
+    docker tag mscd-solver:latest mscd_offline_image || exit 1
+    docker save -o mscd_project.tar mscd_offline_image || exit 1
+    echo "Pronto. Copie para o pendrive o install_and_run_usb.sh, o docker-29.0.1.tgz e o mscd_project.tar."
+elif [[ $OPTION == "logs" ]]; then
+    $COMPOSE logs -f
+else
+    usage
+fi

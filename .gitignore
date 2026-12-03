@@ -1,0 +1,41 @@
+# Estado das rodadas do MSCD na raiz (o site e o run_all.sh reescrevem a cada vez)
+/input_cluster.txt
+/execution_log.txt
+/teory.out
+/grafico_*.png
+/plot_temp_*
+/static/plot_*.png
+
+# arquivos/ e a pasta de trabalho do MSCD. Cada rodada recompila os binarios,
+# reescreve as entradas e saidas e o experimental do usuario cai la com qualquer
+# nome. Por isso ignora tudo e libera so fonte, dado fixo e exemplo.
+/arquivos/*
+!/arquivos/*.cpp
+!/arquivos/*.h
+!/arquivos/makefile
+!/arquivos/*.py
+!/arquivos/atelem.*
+!/arquivos/Atorb.*
+!/arquivos/inputexample.txt
+!/arquivos/experimentalexample.txt
+!/arquivos/exemplo.txt
+# binarios 32 bits prontos que o muff.py executa (o phsh1 tem fonte em
+# phsh1_src, o psrm.x nao tem fonte aqui)
+!/arquivos/phsh1
+!/arquivos/psrm.x
+!/arquivos/phsh0_src/
+!/arquivos/phsh1_src/
+!/arquivos/poconv_src/
+/arquivos/*_src/*.o
+/arquivos/phsh0_src/phsh0
+/arquivos/phsh1_src/phsh1
+/arquivos/poconv_src/poconv
+
+# Pendrive offline (install_and_run_usb.sh). A imagem salva pelo ./run pacote,
+# a pasta de trabalho do usuario e os binarios extraidos do docker-*.tgz
+/mscd_project.tar
+/input_and_output_files/
+/docker/
+
+__pycache__/
+.idea/
